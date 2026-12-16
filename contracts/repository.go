@@ -2,8 +2,14 @@ package contracts
 
 import (
 	"context"
+	"errors"
 
 	"medi-drive/domain"
+)
+
+var (
+	ErrOrderNotFound      = errors.New("order not found")
+	ErrOrderStateConflict = errors.New("order state conflict")
 )
 
 type Mutation interface {
