@@ -1,26 +1,38 @@
 package transfer_order
 
-import "context"
+import (
+	"context"
+	"fmt"
+
+	"medi-drive/contracts"
+)
 
 type Interactor struct {
-    repo *repo.OrderRepo
+	repo contracts.TransferOrderRepository
+}
+
+func NewInteractor(repo contracts.TransferOrderRepository) *Interactor {
+	return &Interactor{repo: repo}
 }
 
 func (uc *Interactor) Execute(ctx context.Context, orderID, newCustomerID string) error {
-    order, err := uc.repo.Retrieve(ctx, orderID)
-    if err != nil {
-        return err
-    }
+	order, err := uc.repo.Retrieve(ctx, orderID)
+	if err != nil {
+		return fmt.Errorf("retrieve order %s: %w", orderID, err)
+	}
 
-    order.CustomerID = newCustomerID
+	expectedCustomerID := order.CustomerID
 
-    if err := uc.repo.Update(ctx, order); err != nil {
-        return err
-    }
+	order.TransferTo(newCustomerID)
 
-    if err := uc.repo.CreateAuditLog(ctx, orderID, "TRANSFERRED", newCustomerID); err != nil {
-        return err
-    }
+	plan := contracts.NewPlan(
+		uc.repo.UpdateCustomer(order.ID, expectedCustomerID, order.CustomerID),
+		uc.repo.CreateAuditLog(order.ID, "TRANSFERRED", order.CustomerID),
+	)
 
-    return nil
+	if err := uc.repo.Apply(ctx, plan); err != nil {
+		return fmt.Errorf("transfer order %s: %w", orderID, err)
+	}
+
+	return nil
 }
