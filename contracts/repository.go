@@ -20,6 +20,12 @@ type Plan struct {
 	Mutations []Mutation
 }
 
+func NewPlan(mutations ...Mutation) Plan {
+	return Plan{
+		Mutations: mutations,
+	}
+}
+
 type CompleteOrderRepository interface {
 	Retrieve(ctx context.Context, orderID string) (*domain.Order, error)
 	UpdateStatus(orderID string, expectedStatus, newStatus domain.OrderStatus) Mutation
