@@ -1,28 +1,37 @@
 package domain
 
 import (
-    "context"
-    "database/sql"
-    "log"
-    "time"
+	"errors"
+	"time"
 )
 
+type OrderStatus string
+
+const (
+	OrderStatusConfirmed OrderStatus = "CONFIRMED"
+	OrderStatusCompleted OrderStatus = "COMPLETED"
+)
+
+var ErrInvalidOrderStatus = errors.New("invalid order status")
+
 type Order struct {
-    ID         string
-    CustomerID string
-    Status     string
-    Total      float64
-    CreatedAt  time.Time
+	ID         string
+	CustomerID string
+	Status     OrderStatus
+	Total      int64
+	CreatedAt  time.Time
 }
 
-func (o *Order) Complete(ctx context.Context, db *sql.DB) error {
-    if o.Status != "CONFIRMED" {
-        return errors.New("cannot complete")
-    }
+func (o *Order) Complete() error {
+	if o.Status != OrderStatusConfirmed {
+		return ErrInvalidOrderStatus
+	}
 
-    o.Status = "COMPLETED"
-    log.Printf("Order %s completed", o.ID)
+	o.Status = OrderStatusCompleted
 
-    _, err := db.ExecContext(ctx, "UPDATE orders SET status = ? WHERE id = ?", o.Status, o.ID)
-    return err
+	return nil
+}
+
+func (o *Order) TransferTo(newCustomerID string) {
+	o.CustomerID = newCustomerID
 }
