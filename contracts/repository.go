@@ -34,7 +34,7 @@ type BulkCompleteRepository interface {
 
 type TransferOrderRepository interface {
 	Retrieve(ctx context.Context, orderID string) (*domain.Order, error)
-	UpdateCustomer(orderID, newCustomerID string) Mutation
+	UpdateCustomer(orderID, expectedCustomerID, newCustomerID string) Mutation
 	CreateAuditLog(orderID, action, customerID string) Mutation
 	Apply(ctx context.Context, plan Plan) error
 }
